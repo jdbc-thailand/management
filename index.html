@@ -325,7 +325,7 @@ function viewForm(c){
     '<input class="vh" type="file" id="file-pick" accept="image/*" tabindex="-1" aria-hidden="true"><input class="vh" type="file" id="file-shoot" accept="image/*" capture="environment" tabindex="-1" aria-hidden="true">'+
     field('f-name','カード名',d.name||'','type="text" autocomplete="off"')+
     '<div class="grid2" style="margin-top:14px">'+cell('f-buy','買った値段（円）',d.buyPrice!=null?d.buyPrice:'',yenAttr)+cell('f-date','買った日',d.buyDate||(S.sel||todayStr()),'type="date"')+'</div>'+
-    (isNew?'<div class="field"><label for="f-qty">枚数</label><input id="f-qty" type="text" inputmode="numeric" autocomplete="off" value="1"></div>':'')+'<div class="grid2" style="margin-top:14px">'+cell('f-sell','売れた値段（円）',isSold(d)?d.sellPrice:'',yenAttr+' placeholder="売れたら入力"')+cell('f-selldate','売れた日',d.sellDate||'','type="date"')+'</div>'+
+    (isNew?'<div class="field"><label for="f-qty">セット</label><input id="f-qty" type="text" inputmode="numeric" autocomplete="off" value="1" style="width:84px;text-align:center"></div>':'')+'<div class="grid2" style="margin-top:14px">'+cell('f-sell','売れた値段（円）',isSold(d)?d.sellPrice:'',yenAttr+' placeholder="売れたら入力"')+cell('f-selldate','売れた日',d.sellDate||'','type="date"')+'</div>'+
     '<p class="note">売れた値段を空にすると、在庫に戻ります。</p>'+
     field('f-cost','送料など経費（円）',d.cost?d.cost:'',yenAttr+'')+
     '<div class="field"><label for="f-memo">備考</label><textarea id="f-memo">'+esc(d.memo||'')+'</textarea></div>'+
