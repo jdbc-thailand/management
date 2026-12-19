@@ -323,11 +323,11 @@ function viewForm(c){
     '<div class="photo" id="photo">'+photo+'</div>'+
     (S.assets?'<div class="two"><button type="button" class="btn dark" data-act="pick">'+ICON.img+'画像を選ぶ</button><button type="button" class="btn" data-act="shoot">'+ICON.cam+'撮影する</button></div>':'<p class="note">画像を追加するには、編集できる権限が必要です。</p>')+
     '<input class="vh" type="file" id="file-pick" accept="image/*" tabindex="-1" aria-hidden="true"><input class="vh" type="file" id="file-shoot" accept="image/*" capture="environment" tabindex="-1" aria-hidden="true">'+
-    field('f-name','カード名（なくてもOK）',d.name||'','type="text" autocomplete="off"')+
+    field('f-name','カード名',d.name||'','type="text" autocomplete="off"')+
     '<div class="grid2" style="margin-top:14px">'+cell('f-buy','買った値段（円）',d.buyPrice!=null?d.buyPrice:'',yenAttr)+cell('f-date','買った日',d.buyDate||(S.sel||todayStr()),'type="date"')+'</div>'+
     '<div class="grid2" style="margin-top:14px">'+cell('f-sell','売れた値段（円）',isSold(d)?d.sellPrice:'',yenAttr+' placeholder="売れたら入力"')+cell('f-selldate','売れた日',d.sellDate||'','type="date"')+'</div>'+
     '<p class="note">売れた値段を空にすると、在庫に戻ります。</p>'+
-    field('f-cost','送料など経費（円）',d.cost?d.cost:'',yenAttr+' placeholder="なければ空欄"')+
+    field('f-cost','送料など経費（円）',d.cost?d.cost:'',yenAttr+'')+
     '<div class="field"><label for="f-memo">備考</label><textarea id="f-memo">'+esc(d.memo||'')+'</textarea></div>'+
     (isSold(d)?'<div class="field"><label for="f-sellmemo">売ったときのメモ</label><textarea id="f-sellmemo">'+esc(d.sellMemo||'')+'</textarea></div>':'')+
     '<p class="err" id="err" role="alert"></p>'+
@@ -340,8 +340,8 @@ function viewSell(c){
     '<div class="card summary">'+thumb(c)+'<div class="grow"><div class="name">'+nm(c)+'</div><div class="sub">買った日 '+md(c.buyDate)+' ・ 仕入 '+yen(c.buyPrice)+'</div>'+memoLine(c)+'</div></div>'+
     '<div class="field"><label for="s-price">売れた値段（円）</label><input id="s-price" class="bigin" type="text" inputmode="numeric" autocomplete="off"></div>'+
     '<div class="grid2" style="margin-top:14px"><div class="field" style="margin-top:0"><label for="s-date">売れた日</label><input id="s-date" type="date" value="'+todayStr()+'"></div>'+
-    '<div class="field" style="margin-top:0"><label for="s-cost">送料など経費（円）</label><input id="s-cost" type="text" inputmode="numeric" autocomplete="off" placeholder="なければ空欄" value="'+esc(c.cost?c.cost:'')+'"></div></div>'+
-    '<div class="field"><label for="s-memo">備考（売り先・担当など）</label><textarea id="s-memo">'+esc(c.sellMemo||'')+'</textarea></div>'+
+    '<div class="field" style="margin-top:0"><label for="s-cost">送料など経費（円）</label><input id="s-cost" type="text" inputmode="numeric" autocomplete="off" value="'+esc(c.cost?c.cost:'')+'"></div></div>'+
+    '<div class="field"><label for="s-memo">備考</label><textarea id="s-memo">'+esc(c.sellMemo||'')+'</textarea></div>'+
     '<div class="big"><div class="l">このカードの利益</div><div class="v" id="s-profit">'+yen(0-(c.buyPrice||0)-(c.cost||0))+'</div><div class="s" id="s-formula"></div></div>'+
     '<p class="err" id="err" role="alert"></p>'+
     '<div class="savebar"><div class="in"><button type="button" class="btn primary" id="save" data-act="savesell">保存して在庫から外す</button></div></div>';
