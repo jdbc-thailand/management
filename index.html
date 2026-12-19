@@ -175,7 +175,7 @@ var ICON={
 };
 
 var S={
-  cards:[],ready:false,dbOk:null,sb:null,assets:true,session:null,authChecked:false,member:null,urls:{},urlsAt:0,loginMsg:'',loginBusy:false,
+  cards:[],ready:false,dbOk:null,sb:null,assets:true,session:null,authChecked:false,member:null,urls:{},urlsAt:0,draft:null,loginMsg:'',loginBusy:false,
   screen:'day',tab:'day',back:'day',
   sel:todayStr(),month:todayStr().slice(0,7),
   filter:'stock',q:'',range:'week',offset:0,from:'',to:'',
@@ -183,7 +183,7 @@ var S={
 };
 
 /* ---------- data ---------- */
-function imgUrl(p){return S.urls[p]||''}
+function imgUrl(p){return S.urls[p]||''}function inUse(p,id){return S.cards.some(function(x){return x.id!==id&&x.imageId===p})}
 function fromRow(r){return {id:r.id,name:r.name||'',imageId:r.image_path||null,buyPrice:r.buy_price,buyDate:r.buy_date,sellPrice:r.sell_price,sellDate:r.sell_date,cost:r.cost||0,memo:r.memo||'',sellMemo:r.sell_memo||'',createdAt:Date.parse(r.created_at)||0}}
 function toRow(o){return {name:o.name,image_path:o.imageId,buy_price:o.buyPrice,buy_date:o.buyDate,sell_price:o.sellPrice,sell_date:o.sellDate,cost:o.cost,memo:o.memo,sell_memo:o.sellMemo,updated_at:new Date().toISOString()}}
 function cardById(id){for(var i=0;i<S.cards.length;i++){if(S.cards[i].id===id)return S.cards[i]}return null}
@@ -314,7 +314,7 @@ function viewStats(){
 }
 
 function viewForm(c){
-  var isNew=!c,d=c||{};
+  var isNew=!c,d=c||S.draft||{};
   var photo=S.pendingUrl?'<img src="'+esc(S.pendingUrl)+'" alt="選んだ画像">':(d.imageId&&imgUrl(d.imageId)?'<img src="'+esc(imgUrl(d.imageId))+'" alt="カードの画像">':'カードの画像');
   var field=function(id,label,val,extra){return '<div class="field"><label for="'+id+'">'+label+'</label><input id="'+id+'" '+(extra||'')+' value="'+esc(val)+'"></div>'};
   var cell=function(id,label,val,extra){return '<div class="field" style="margin-top:0"><label for="'+id+'">'+label+'</label><input id="'+id+'" '+(extra||'')+' value="'+esc(val)+'"></div>'};
@@ -331,7 +331,7 @@ function viewForm(c){
     '<div class="field"><label for="f-memo">備考</label><textarea id="f-memo">'+esc(d.memo||'')+'</textarea></div>'+
     (isSold(d)?'<div class="field"><label for="f-sellmemo">売ったときのメモ</label><textarea id="f-sellmemo">'+esc(d.sellMemo||'')+'</textarea></div>':'')+
     '<p class="err" id="err" role="alert"></p>'+
-    (!isNew?(S.askDelete?'<div class="confirm"><p>このカードを削除します。元に戻せません。</p><div class="two"><button type="button" class="btn danger" data-act="delyes">削除する</button><button type="button" class="btn" data-act="delno">やめる</button></div></div>':'<div style="margin-top:20px"><button type="button" class="btn danger" data-act="del" style="width:100%">このカードを削除</button></div>'):'')+
+    (!isNew?(S.askDelete?'<div class="confirm"><p>このカードを削除します。元に戻せません。</p><div class="two"><button type="button" class="btn danger" data-act="delyes">削除する</button><button type="button" class="btn" data-act="delno">やめる</button></div></div>':'<div style="margin-top:20px"><button type="button" class="btn" data-act="dup" style="width:100%;margin-bottom:12px">このカードを複製して登録</button><button type="button" class="btn danger" data-act="del" style="width:100%">このカードを削除</button></div>'):'')+
     '<div class="savebar"><div class="in"><button type="button" class="btn primary" id="save" data-act="save">保存する</button></div></div>';
 }
 
@@ -378,7 +378,7 @@ function go(screen,opts){
 }
 function leave(){
   if(S.pendingUrl){try{URL.revokeObjectURL(S.pendingUrl)}catch(e){}}
-  S.pending=null;S.pendingUrl=null;S.formId=null;S.sellId=null;
+  S.pending=null;S.pendingUrl=null;S.formId=null;S.draft=null;S.sellId=null;
 }
 function updateSell(){
   var c=cardById(S.sellId);if(!c)return;
@@ -455,7 +455,7 @@ async function saveForm(){
     memo:$('#f-memo').value.trim(),cost:cost,
     sellPrice:sell,sellDate:sell===null?null:sellDate,
     sellMemo:sm?sm.value.trim():(old&&old.sellMemo)||'',
-    imageId:(old&&old.imageId)||null
+    imageId:(old&&old.imageId)||(S.draft&&S.draft.imageId)||null
   };
   showErr('');setBusy(true,'保存する');
   var oldImage=old&&old.imageId,newPath=null;
@@ -468,7 +468,7 @@ async function saveForm(){
     }
     var res=old?await S.sb.from('cards').update(toRow(obj)).eq('id',old.id):await S.sb.from('cards').insert(toRow(obj));
     if(res.error){if(newPath){try{await S.sb.storage.from('card-images').remove([newPath])}catch(e){}}throw res.error}
-    if(newPath&&oldImage&&oldImage!==newPath){try{await S.sb.storage.from('card-images').remove([oldImage])}catch(e){}}
+    if(newPath&&oldImage&&oldImage!==newPath&&!inUse(oldImage,old.id)){try{await S.sb.storage.from('card-images').remove([oldImage])}catch(e){}}
     await loadCards();
   }catch(e){setBusy(false,'保存する');showErr(dbMsg(e));return}
   setBusy(false,'保存する');
@@ -500,7 +500,7 @@ async function deleteCard(){
   try{
     var res=await S.sb.from('cards').delete().eq('id',c.id);
     if(res.error)throw res.error;
-    if(c.imageId){try{await S.sb.storage.from('card-images').remove([c.imageId])}catch(e){}}
+    if(c.imageId&&!inUse(c.imageId,c.id)){try{await S.sb.storage.from('card-images').remove([c.imageId])}catch(e){}}
     await loadCards();
   }catch(e){showErr(dbMsg(e));return}
   leave();go(S.back||'day');toast('削除しました');
@@ -555,18 +555,18 @@ document.addEventListener('click',function(e){
   var a=t.dataset.act,id=t.dataset.id;
   if(a==='tab'){leave();go(t.dataset.tab)}
   else if(a==='logout'){S.sb.auth.signOut()}
-  else if(a==='new'){S.formId=null;S.pending=null;S.pendingUrl=null;go('form',{back:S.tab})}
+  else if(a==='new'){S.draft=null;S.formId=null;S.pending=null;S.pendingUrl=null;go('form',{back:S.tab})}
   else if(a==='pickday'){S.sel=t.dataset.date;render()}
   else if(a==='prevm'||a==='nextm'){var p=S.month.split('-').map(Number),d=new Date(p[0],p[1]-1+(a==='nextm'?1:-1),1);S.month=ymd(d).slice(0,7);render()}
   else if(a==='today'){S.sel=todayStr();S.month=S.sel.slice(0,7);render()}
-  else if(a==='edit'){S.formId=id;S.pending=null;S.pendingUrl=null;go('form',{back:S.tab})}
+  else if(a==='edit'){S.draft=null;S.formId=id;S.pending=null;S.pendingUrl=null;go('form',{back:S.tab})}
   else if(a==='sell'){S.sellId=id;go('sell',{back:'stock'})}
   else if(a==='back'){leave();go(S.back||'day')}
   else if(a==='pick'){var fp=$('#file-pick');if(fp)fp.click()}
   else if(a==='shoot'){var fs=$('#file-shoot');if(fs)fs.click()}
   else if(a==='save'){saveForm()}
   else if(a==='savesell'){saveSell()}
-  else if(a==='del'){S.askDelete=true;render()}
+  else if(a==='dup'){var src=cardById(S.formId);if(src){S.draft={name:src.name,imageId:src.imageId,buyPrice:src.buyPrice,buyDate:src.buyDate,memo:src.memo,cost:src.cost};S.formId=null;S.pending=null;S.pendingUrl=null;render();window.scrollTo(0,0);toast('複製しました。内容を確認して保存してください')}} else if(a==='del'){S.askDelete=true;render()}
   else if(a==='delno'){S.askDelete=false;render()}
   else if(a==='delyes'){deleteCard()}
   else if(a==='filter'){S.filter=t.dataset.f;render()}
