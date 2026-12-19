@@ -129,7 +129,7 @@ h2{margin:0;font-size:14px;font-weight:700}
 #nav button[aria-current=true]{color:var(--accent-text);font-weight:700}
 #toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);max-width:calc(100% - 32px);
   padding:10px 16px;border-radius:12px;background:var(--hero);color:var(--hero-ink);font-size:14px;opacity:0;pointer-events:none;z-index:9;text-align:center}
-#toast.on{opacity:1}
+#toast.on{opacity:1}#done{position:fixed;inset:0;z-index:20;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px 16px;text-align:center}#done img{max-width:70%;max-height:42vh;object-fit:contain;border-radius:12px}#done .gt{font-size:clamp(44px,17vw,84px);font-weight:900;font-style:italic;letter-spacing:-.02em;line-height:1;color:var(--ink)}#done .ds{font-size:15px;color:var(--sub)}#done button{min-height:48px;padding:0 32px;border:0;border-radius:12px;background:var(--hero);color:var(--hero-ink);font-size:16px;font-weight:700;cursor:pointer}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);opacity:0}
 </style></head><body>
 
@@ -195,7 +195,7 @@ function dbMsg(e){
   if(m.indexOf('size')>=0||m.indexOf('too large')>=0)return '画像が大きすぎます。';
   return '保存できませんでした。通信を確認して、もう一度お試しください。';
 }
-function toast(msg){var t=$('#toast');t.textContent=msg;t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(function(){t.classList.remove('on')},2600)}
+function showDone(src,qty){var d=document.createElement('div');d.id='done';d.innerHTML=(src?'<img src="'+esc(src)+'" alt="登録した商品">':'')+'<div class="gt">GOT\u2019EM</div><div class="ds">'+(qty>1?qty+'点登録しました':'登録しました')+'</div><button type="button">閉じる</button>';function close(){clearTimeout(d.t);if(d.parentNode)d.parentNode.removeChild(d);if(src&&src.indexOf('blob:')===0){try{URL.revokeObjectURL(src)}catch(e){}}}d.querySelector('button').onclick=close;d.onclick=close;d.t=setTimeout(close,3500);document.body.appendChild(d)}function toast(msg){var t=$('#toast');t.textContent=msg;t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(function(){t.classList.remove('on')},2600)}
 
 /* ---------- small view helpers ---------- */
 function thumb(c){
@@ -472,8 +472,8 @@ async function saveForm(){
     await loadCards();
   }catch(e){setBusy(false,'保存する');showErr(dbMsg(e));return}
   setBusy(false,'保存する');
-  var wasNew=!old;leave();
-  if(wasNew){S.sel=obj.buyDate;S.month=obj.buyDate.slice(0,7);go('day');toast(qty>1?qty+'点登録しました':'登録しました')}
+  var wasNew=!old,doneImg=S.pendingUrl||(obj.imageId?imgUrl(obj.imageId):'');if(wasNew&&S.pendingUrl&&doneImg===S.pendingUrl){S.pendingUrl=null}leave();
+  if(wasNew){S.sel=obj.buyDate;S.month=obj.buyDate.slice(0,7);go('day');showDone(doneImg,qty)}
   else{go(S.back||'day');toast('保存しました')}
 }
 
