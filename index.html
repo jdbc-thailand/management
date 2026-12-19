@@ -328,7 +328,7 @@ function viewForm(c){
     '<div class="grid2" style="margin-top:14px">'+cell('f-sell','売れた値段（円）',isSold(d)?d.sellPrice:'',yenAttr+' placeholder="売れたら入力"')+cell('f-selldate','売れた日',d.sellDate||'','type="date"')+'</div>'+
     '<p class="note">売れた値段を空にすると、在庫に戻ります。</p>'+
     field('f-cost','送料など経費（円）',d.cost?d.cost:'',yenAttr+' placeholder="なければ空欄"')+
-    '<div class="field"><label for="f-memo">備考（誰が買ったかなど）</label><textarea id="f-memo">'+esc(d.memo||'')+'</textarea></div>'+
+    '<div class="field"><label for="f-memo">備考</label><textarea id="f-memo">'+esc(d.memo||'')+'</textarea></div>'+
     (isSold(d)?'<div class="field"><label for="f-sellmemo">売ったときのメモ</label><textarea id="f-sellmemo">'+esc(d.sellMemo||'')+'</textarea></div>':'')+
     '<p class="err" id="err" role="alert"></p>'+
     (!isNew?(S.askDelete?'<div class="confirm"><p>このカードを削除します。元に戻せません。</p><div class="two"><button type="button" class="btn danger" data-act="delyes">削除する</button><button type="button" class="btn" data-act="delno">やめる</button></div></div>':'<div style="margin-top:20px"><button type="button" class="btn danger" data-act="del" style="width:100%">このカードを削除</button></div>'):'')+
