@@ -325,7 +325,7 @@ function viewForm(c){
     '<input class="vh" type="file" id="file-pick" accept="image/*" tabindex="-1" aria-hidden="true"><input class="vh" type="file" id="file-shoot" accept="image/*" capture="environment" tabindex="-1" aria-hidden="true">'+
     field('f-name','カード名',d.name||'','type="text" autocomplete="off"')+
     '<div class="grid2" style="margin-top:14px">'+cell('f-buy','買った値段（円）',d.buyPrice!=null?d.buyPrice:'',yenAttr)+cell('f-date','買った日',d.buyDate||(S.sel||todayStr()),'type="date"')+'</div>'+
-    '<div class="grid2" style="margin-top:14px">'+cell('f-sell','売れた値段（円）',isSold(d)?d.sellPrice:'',yenAttr+' placeholder="売れたら入力"')+cell('f-selldate','売れた日',d.sellDate||'','type="date"')+'</div>'+
+    (isNew?'<div class="field"><label for="f-qty">枚数</label><input id="f-qty" type="text" inputmode="numeric" autocomplete="off" value="1"></div>':'')+'<div class="grid2" style="margin-top:14px">'+cell('f-sell','売れた値段（円）',isSold(d)?d.sellPrice:'',yenAttr+' placeholder="売れたら入力"')+cell('f-selldate','売れた日',d.sellDate||'','type="date"')+'</div>'+
     '<p class="note">売れた値段を空にすると、在庫に戻ります。</p>'+
     field('f-cost','送料など経費（円）',d.cost?d.cost:'',yenAttr+'')+
     '<div class="field"><label for="f-memo">備考</label><textarea id="f-memo">'+esc(d.memo||'')+'</textarea></div>'+
@@ -449,7 +449,7 @@ async function saveForm(){
   var old=S.formId?cardById(S.formId):null;
   var sell=parseYen($('#f-sell').value),cost=parseYen($('#f-cost').value)||0;
   var sellDate=$('#f-selldate').value||todayStr();
-  var sm=$('#f-sellmemo');
+  var sm=$('#f-sellmemo');var qe=$('#f-qty'),qty=Math.max(1,Math.min(100,qe?(parseYen(qe.value)||1):1));
   var obj={
     name:$('#f-name').value.trim(),buyPrice:buy,buyDate:$('#f-date').value||todayStr(),
     memo:$('#f-memo').value.trim(),cost:cost,
@@ -466,14 +466,14 @@ async function saveForm(){
       if(up.error)throw up.error;
       obj.imageId=newPath;
     }
-    var res=old?await S.sb.from('cards').update(toRow(obj)).eq('id',old.id):await S.sb.from('cards').insert(toRow(obj));
+    var res=old?await S.sb.from('cards').update(toRow(obj)).eq('id',old.id):await S.sb.from('cards').insert(Array.from({length:qty},function(){return toRow(obj)}));
     if(res.error){if(newPath){try{await S.sb.storage.from('card-images').remove([newPath])}catch(e){}}throw res.error}
     if(newPath&&oldImage&&oldImage!==newPath&&!inUse(oldImage,old.id)){try{await S.sb.storage.from('card-images').remove([oldImage])}catch(e){}}
     await loadCards();
   }catch(e){setBusy(false,'保存する');showErr(dbMsg(e));return}
   setBusy(false,'保存する');
   var wasNew=!old;leave();
-  if(wasNew){S.sel=obj.buyDate;S.month=obj.buyDate.slice(0,7);go('day');toast('登録しました')}
+  if(wasNew){S.sel=obj.buyDate;S.month=obj.buyDate.slice(0,7);go('day');toast(qty>1?qty+'点登録しました':'登録しました')}
   else{go(S.back||'day');toast('保存しました')}
 }
 
