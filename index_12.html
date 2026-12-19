@@ -1,0 +1,605 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Management">
+<meta name="theme-color" content="#F6F3EC">
+<title>Management</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap">
+<style>
+:root{
+  /* Layout: single phone-width column, calendar/stock/stats tabs, bottom nav, full-screen forms for entry and sale */
+  --bg:#F6F3EC; --surface:#FFFFFF; --ink:#1D2433; --sub:#5B6070; --line:#E2DDD0; --field-line:#8A8576;
+  --slot:#E4DFD2; --slot-ink:#5B5547; --accent:#C23B22; --accent-text:#C23B22; --on-accent:#FFFFFF;
+  --hero:#1D2433; --hero-ink:#FFFFFF; --hero-sub:#D5D8E0; --hero-line:#4A5168;
+  --chip-on:#1D2433; --chip-on-ink:#FFFFFF;
+  --font:'Noto Sans JP',system-ui,-apple-system,'Hiragino Sans','Yu Gothic',sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#12141A; --surface:#1C1F28; --ink:#ECE9E1; --sub:#A9AEBB; --line:#2C303B; --field-line:#7C8190;
+  --slot:#2A2E39; --slot-ink:#A9AEBB; --accent-text:#FF8F78;
+  --hero:#2B3247; --chip-on:#ECE9E1; --chip-on-ink:#12141A; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#12141A; --surface:#1C1F28; --ink:#ECE9E1; --sub:#A9AEBB; --line:#2C303B; --field-line:#7C8190;
+  --slot:#2A2E39; --slot-ink:#A9AEBB; --accent-text:#FF8F78;
+  --hero:#2B3247; --chip-on:#ECE9E1; --chip-on-ink:#12141A; color-scheme:dark}
+*{box-sizing:border-box}
+html{padding-top:env(safe-area-inset-top,0px)}
+body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--font);font-size:15px;line-height:1.5;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:8px 0}
+:focus-visible{outline:2px solid var(--accent-text);outline-offset:2px}
+button{font:inherit;color:inherit}
+#app{max-width:480px;margin:0 auto;padding-bottom:110px}
+h1{margin:0;font-size:26px;line-height:34px;font-weight:700}
+h2{margin:0;font-size:14px;font-weight:700}
+.top{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:52px}
+.top .meta{font-size:13px;color:var(--sub);text-align:right}
+.tools{display:flex;align-items:center}
+.iconbtn{width:44px;height:44px;border:0;background:transparent;display:flex;align-items:center;justify-content:center;border-radius:12px;cursor:pointer}
+.iconbtn[aria-disabled=true]{opacity:.35;cursor:default}
+.textbtn{min-height:44px;padding:0 10px;border:0;background:transparent;font-size:14px;font-weight:700;color:var(--accent-text);cursor:pointer}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.chip{min-height:44px;padding:0 16px;border-radius:22px;border:1px solid var(--field-line);background:var(--surface);font-size:14px;cursor:pointer;white-space:nowrap}
+.chip[aria-pressed=true]{background:var(--chip-on);color:var(--chip-on-ink);border-color:var(--chip-on);font-weight:700}
+.search{margin-top:8px;height:44px;display:flex;align-items:center;gap:8px;padding:0 12px;background:var(--surface);border:1px solid var(--field-line);border-radius:12px;color:var(--sub)}
+.search input{flex:1;min-width:0;border:0;outline:0;background:transparent;font:inherit;font-size:16px;color:var(--ink)}
+.cal{margin-top:4px;padding:8px 4px 6px;background:var(--surface);border-radius:14px}
+.cal .wd,.cal .days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
+.cal .wd span{text-align:center;font-size:12px;line-height:20px;color:var(--sub)}
+.day{height:48px;border:0;background:transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;cursor:pointer;font-size:15px}
+.dn{width:34px;height:34px;border-radius:17px;display:flex;align-items:center;justify-content:center}
+.day.today .dn{box-shadow:inset 0 0 0 1.5px var(--ink)}
+.day.sel .dn{background:var(--accent);color:var(--on-accent);font-weight:700;box-shadow:none}
+.dot{width:4px;height:4px;border-radius:2px;background:transparent}
+.dot.on{background:var(--ink)}
+.hero{margin-top:12px;padding:12px 4px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:var(--hero);color:var(--hero-ink);border-radius:14px}
+.hero>div{padding:0 12px}
+.hero>div+div{border-left:1px solid var(--hero-line)}
+.hero .l{font-size:12px;line-height:16px;color:var(--hero-sub)}
+.hero .v{margin-top:2px;font-size:18px;font-weight:700;line-height:26px;overflow-wrap:anywhere}
+.big{margin-top:8px;padding:16px 20px;background:var(--hero);color:var(--hero-ink);border-radius:16px}
+.big .l,.big .s{font-size:13px;line-height:18px;color:var(--hero-sub)}
+.big .v{margin-top:4px;font-size:36px;font-weight:700;line-height:44px;overflow-wrap:anywhere}
+.tiles{margin-top:12px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.tile{padding:10px 12px;background:var(--surface);border-radius:12px;min-width:0}
+.tile .l{font-size:12px;line-height:16px;color:var(--sub)}
+.tile .v{margin-top:2px;font-size:16px;font-weight:700;line-height:24px;overflow-wrap:anywhere}
+.sect{margin-top:16px}
+.sect .h{display:flex;justify-content:space-between;align-items:baseline;padding:0 4px 8px}
+.sect .h span{font-size:13px;color:var(--sub)}
+.card{background:var(--surface);border-radius:14px;overflow:hidden}
+.row{display:flex;align-items:center;gap:12px;padding:10px 12px;border-bottom:1px solid var(--line)}
+.row:last-child{border-bottom:0}
+.rowmain{flex:1;min-width:0;display:flex;align-items:center;gap:12px;min-height:72px;padding:0;border:0;background:none;text-align:left;cursor:pointer;width:100%}
+.grow{flex:1;min-width:0}
+.thumb{width:52px;height:72px;flex:none;border-radius:6px;background:var(--slot);object-fit:cover}
+.ph{display:flex;align-items:center;justify-content:center;font-size:11px;line-height:14px;color:var(--slot-ink);text-align:center}
+.name{font-size:15px;font-weight:700;line-height:22px;overflow-wrap:anywhere}
+.muted{color:var(--sub);font-weight:400}
+.sub{font-size:12px;line-height:18px;color:var(--sub);overflow-wrap:anywhere}
+.price{flex:none;text-align:right}
+.price .l{font-size:12px;line-height:16px;color:var(--sub)}
+.price .v{font-size:16px;font-weight:700;line-height:24px}
+.todo{font-size:14px;font-weight:700;line-height:24px;color:var(--accent-text)}
+.sellbtn{flex:none;min-height:44px;padding:0 14px;border:0;border-radius:12px;background:var(--accent);color:var(--on-accent);font-size:14px;font-weight:700;cursor:pointer}
+.empty{padding:20px 16px;text-align:center;font-size:14px;color:var(--sub)}
+.navrow{display:flex;align-items:center;justify-content:space-between;margin-top:4px}
+.navrow .t{font-size:15px;font-weight:700;text-align:center}
+.rangepick{margin-top:8px;display:flex;align-items:center;gap:8px}
+.rangepick input{flex:1;min-width:0}
+.bar{height:8px;border-radius:4px;background:var(--slot)}
+.bar i{display:block;height:8px;border-radius:4px;background:var(--ink)}
+.drow{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line)}
+.drow:last-child{border-bottom:0}
+.drow .d{width:84px;flex:none;font-size:13px;font-weight:700}
+.drow .b{flex:1;min-width:0}
+.drow .r{width:88px;flex:none;text-align:right}
+.drow .r b{display:block;font-size:14px;line-height:20px}
+.drow .r span{font-size:12px;line-height:16px;color:var(--sub)}
+.note{margin-top:8px;font-size:12px;line-height:16px;color:var(--sub)}
+.photo{margin-top:8px;width:100%;aspect-ratio:16/9;max-height:240px;border-radius:14px;background:var(--slot);color:var(--slot-ink);display:flex;align-items:center;justify-content:center;font-size:14px;overflow:hidden}
+.photo img{width:100%;height:100%;object-fit:contain}
+.two{margin-top:8px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.btn{min-height:48px;display:flex;align-items:center;justify-content:center;gap:8px;padding:0 14px;border-radius:12px;border:1px solid var(--field-line);background:var(--surface);font-size:15px;cursor:pointer}
+.btn.dark{background:var(--chip-on);color:var(--chip-on-ink);border-color:var(--chip-on);font-weight:700}
+.btn.primary{background:var(--accent);color:var(--on-accent);border-color:var(--accent);font-size:17px;font-weight:700;min-height:52px;border-radius:14px;width:100%}
+.btn.danger{color:var(--accent-text);border-color:var(--accent-text);background:transparent}
+.btn:disabled{opacity:.6;cursor:default}
+.field{margin-top:14px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.field label,.field .lab{font-size:13px;font-weight:700}
+.field input,.field textarea{width:100%;min-width:0;border:1px solid var(--field-line);border-radius:12px;background:var(--surface);color:var(--ink);font:inherit;font-size:16px;padding:0 14px;height:48px}
+.field textarea{height:72px;padding:12px 14px;line-height:24px;resize:none}
+.field input.bigin{height:64px;font-size:28px;font-weight:700;border:2px solid var(--ink);border-radius:14px;padding:0 16px}
+.field input.empty{border-style:dashed}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.summary{margin-top:8px;display:flex;align-items:center;gap:12px;padding:12px}
+.err{margin:12px 0 0;min-height:0;font-size:14px;font-weight:700;color:var(--accent-text)}
+.confirm{margin-top:16px;padding:14px;border:1px solid var(--accent-text);border-radius:12px}
+.confirm p{margin:0 0 10px;font-size:14px}
+.savebar{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);
+  padding:12px max(16px,env(safe-area-inset-right,0px)) calc(16px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));z-index:5}
+.savebar .in{max-width:480px;margin:0 auto}
+#nav{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--surface);border-top:1px solid var(--line);
+  padding:6px max(8px,env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) max(8px,env(safe-area-inset-left,0px))}
+#nav .in{max-width:480px;margin:0 auto;display:flex}
+#nav button{flex:1;min-height:52px;border:0;background:transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:12px;color:var(--sub);cursor:pointer}
+#nav button[aria-current=true]{color:var(--accent-text);font-weight:700}
+#toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);max-width:calc(100% - 32px);
+  padding:10px 16px;border-radius:12px;background:var(--hero);color:var(--hero-ink);font-size:14px;opacity:0;pointer-events:none;z-index:9;text-align:center}
+#toast.on{opacity:1}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);opacity:0}
+</style></head><body>
+
+<div id="app"><main id="main"><p class="empty">読み込み中…</p></main></div>
+<nav id="nav" aria-label="メインメニュー" hidden><div class="in">
+<button type="button" data-act="tab" data-tab="day"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5.5" width="16" height="14.5" rx="2"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/></svg>日別</button>
+<button type="button" data-act="tab" data-tab="stock"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="6" width="11" height="14" rx="2"/><path d="M9 3.5h9a2 2 0 0 1 2 2V16"/></svg>在庫</button>
+<button type="button" data-act="new"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 8v8M8 12h8"/></svg>登録</button>
+<button type="button" data-act="tab" data-tab="stats"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 20V11M12 20V5M19 20v-7"/></svg>集計</button>
+</div></nav>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+'use strict';
+var SUPABASE_URL='https://oltllhtqxvoccumjqhgm.supabase.co';
+var SUPABASE_KEY='sb_publishable__T5Yapss4cSU1a8r3qzYyQ_bfojbesL';
+var WD=['日','月','火','水','木','金','土'];
+var $=function(s,r){return (r||document).querySelector(s)};
+var esc=function(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
+var pad=function(n){return String(n).padStart(2,'0')};
+var ymd=function(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+var parseYmd=function(s){var p=s.split('-').map(Number);return new Date(p[0],p[1]-1,p[2])};
+var todayStr=function(){return ymd(new Date())};
+var addDays=function(s,n){var d=parseYmd(s);d.setDate(d.getDate()+n);return ymd(d)};
+var md=function(s){var d=parseYmd(s);return (d.getMonth()+1)+'/'+d.getDate()};
+var mdw=function(s){var d=parseYmd(s);return (d.getMonth()+1)+'/'+d.getDate()+'（'+WD[d.getDay()]+'）'};
+var yen=function(n){n=Number(n)||0;return (n<0?'−':'')+'¥'+Math.abs(n).toLocaleString('ja-JP')};
+var num=function(n){return (Number(n)||0).toLocaleString('ja-JP')};
+var sum=function(a,f){return a.reduce(function(s,x){return s+(f(x)||0)},0)};
+var isSold=function(c){return typeof c.sellPrice==='number'};
+var parseYen=function(s){
+  var v=String(s==null?'':s).replace(/[０-９]/g,function(c){return String.fromCharCode(c.charCodeAt(0)-0xFEE0)}).replace(/[^\d]/g,'');
+  return v===''?null:parseInt(v,10);
+};
+var ICON={
+  x:'<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+  l:'<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg>',
+  r:'<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>',
+  search:'<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.2-4.2"/></svg>',
+  img:'<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M5 17l4.5-4.5 3.5 3.5 2.5-2.5L19 17"/></svg>',
+  cam:'<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l1.5-2h7L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>'
+};
+
+var S={
+  cards:[],ready:false,dbOk:null,sb:null,assets:true,session:null,authChecked:false,member:null,urls:{},urlsAt:0,loginMsg:'',loginBusy:false,
+  screen:'day',tab:'day',back:'day',
+  sel:todayStr(),month:todayStr().slice(0,7),
+  filter:'stock',q:'',range:'week',offset:0,from:'',to:'',
+  formId:null,sellId:null,pending:null,pendingUrl:null,askDelete:false,busy:false
+};
+
+/* ---------- data ---------- */
+function imgUrl(p){return S.urls[p]||''}
+function fromRow(r){return {id:r.id,name:r.name||'',imageId:r.image_path||null,buyPrice:r.buy_price,buyDate:r.buy_date,sellPrice:r.sell_price,sellDate:r.sell_date,cost:r.cost||0,memo:r.memo||'',sellMemo:r.sell_memo||'',createdAt:Date.parse(r.created_at)||0}}
+function toRow(o){return {name:o.name,image_path:o.imageId,buy_price:o.buyPrice,buy_date:o.buyDate,sell_price:o.sellPrice,sell_date:o.sellDate,cost:o.cost,memo:o.memo,sell_memo:o.sellMemo,updated_at:new Date().toISOString()}}
+function cardById(id){for(var i=0;i<S.cards.length;i++){if(S.cards[i].id===id)return S.cards[i]}return null}
+function byNew(a,b){return (b.buyDate||'').localeCompare(a.buyDate||'')||(b.createdAt||0)-(a.createdAt||0)}
+function dbMsg(e){
+  var m=String((e&&e.message)||'').toLowerCase();
+  if(m.indexOf('row-level security')>=0||m.indexOf('permission')>=0)return '保存できませんでした。共有メンバーに登録されているか確認してください。';
+  if(m.indexOf('mime')>=0||m.indexOf('type')>=0&&m.indexOf('image')>=0)return 'この画像形式は使えません。JPEGかPNGの画像を選んでください。';
+  if(m.indexOf('size')>=0||m.indexOf('too large')>=0)return '画像が大きすぎます。';
+  return '保存できませんでした。通信を確認して、もう一度お試しください。';
+}
+function toast(msg){var t=$('#toast');t.textContent=msg;t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(function(){t.classList.remove('on')},2600)}
+
+/* ---------- small view helpers ---------- */
+function thumb(c){
+  return c.imageId&&imgUrl(c.imageId)?'<img class="thumb" src="'+esc(imgUrl(c.imageId))+'" alt="'+esc(c.name||'カードの画像')+'" loading="lazy">':'<div class="thumb ph">画像なし</div>';
+}
+function nm(c){return c.name?esc(c.name):'<span class="muted">名前なし</span>'}
+function memoLine(c){return c.memo?'<div class="sub">備考: '+esc(c.memo)+'</div>':''}
+
+/* ---------- views ---------- */
+function viewLoading(){return '<div class="top"><h1>Management</h1></div><p class="empty">読み込み中…</p>'}
+function viewLogin(){
+  return '<div class="top"><h1>Management</h1></div>'+
+  '<p class="note" style="font-size:14px;margin-top:8px">ユーザーIDとパスワードでログインしてください。</p>'+
+  '<form id="login-form" novalidate>'+
+  '<div class="field"><label for="l-email">ユーザーID</label><input id="l-email" type="text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false"></div>'+
+  '<div class="field"><label for="l-pass">パスワード</label><input id="l-pass" type="password" autocomplete="current-password"></div>'+
+  '<p class="err" id="err" role="alert">'+esc(S.loginMsg)+'</p>'+
+  '<div style="margin-top:16px"><button type="submit" class="btn primary" id="login-btn"'+(S.loginBusy?' disabled':'')+'>ログイン</button></div>'+
+  '</form>';
+}
+function viewNoMember(){
+  return '<div class="top"><h1>Management</h1></div><p class="empty">このユーザーIDは利用登録されていません。管理者に確認してください。</p><div style="margin-top:12px"><button type="button" class="btn" data-act="logout" style="width:100%">ログアウト</button></div>';
+}
+function viewNoDb(){
+  return '<div class="top"><h1>Management</h1></div><p class="empty">データに接続できませんでした。ページを開き直してください。それでも開けない場合は、持ち主に共有を依頼してください。</p>';
+}
+
+function viewDay(){
+  var p=S.month.split('-').map(Number),y=p[0],m=p[1];
+  var lead=new Date(y,m-1,1).getDay(),n=new Date(y,m,0).getDate();
+  var has={};S.cards.forEach(function(c){has[c.buyDate]=1});
+  var t=todayStr(),cells='';
+  for(var i=0;i<lead;i++)cells+='<div></div>';
+  for(var d=1;d<=n;d++){
+    var ds=y+'-'+pad(m)+'-'+pad(d),sel=ds===S.sel,dot=!!has[ds];
+    cells+='<button type="button" class="day'+(sel?' sel':'')+(ds===t?' today':'')+'" data-act="pickday" data-date="'+ds+'" aria-label="'+m+'月'+d+'日'+(dot?' 記録あり':'')+'"'+(sel?' aria-pressed="true"':' aria-pressed="false"')+'><span class="dn">'+d+'</span><i class="dot'+(dot?' on':'')+'" aria-hidden="true"></i></button>';
+  }
+  var list=S.cards.filter(function(c){return c.buyDate===S.sel}).sort(byNew);
+  var buy=sum(list,function(c){return c.buyPrice});
+  var sold=list.filter(isSold);
+  var sales=sum(sold,function(c){return c.sellPrice});
+  var profit=sales-sum(sold,function(c){return c.buyPrice})-sum(sold,function(c){return c.cost});
+  var rows=list.map(function(c){
+    return '<button type="button" class="row rowmain" data-act="edit" data-id="'+esc(c.id)+'">'+thumb(c)+
+      '<div class="grow"><div class="name">'+nm(c)+'</div><div class="sub">仕入 '+yen(c.buyPrice)+(c.cost?' ・ 経費 '+yen(c.cost):'')+'</div>'+memoLine(c)+'</div>'+
+      '<div class="price"><div class="l">売値</div>'+(isSold(c)?'<div class="v">'+yen(c.sellPrice)+'</div>':'<div class="todo">未入力</div>')+'</div></button>';
+  }).join('');
+  var thisMonth=S.month===t.slice(0,7);
+  return '<div class="top"><h1>'+y+'年'+m+'月</h1><div class="tools">'+
+    ((!thisMonth||S.sel!==t)?'<button type="button" class="textbtn" data-act="today">今日</button>':'')+
+    '<button type="button" class="iconbtn" data-act="prevm" aria-label="前の月">'+ICON.l+'</button>'+
+    '<button type="button" class="iconbtn" data-act="nextm" aria-label="次の月">'+ICON.r+'</button></div></div>'+
+    '<div class="cal"><div class="wd">'+WD.map(function(w){return '<span>'+w+'</span>'}).join('')+'</div><div class="days">'+cells+'</div></div>'+
+    '<div class="hero"><div><div class="l">仕入れ</div><div class="v">'+yen(buy)+'</div></div><div><div class="l">売上</div><div class="v">'+yen(sales)+'</div></div><div><div class="l">利益</div><div class="v">'+yen(profit)+'</div></div></div>'+
+    '<div class="sect"><div class="h"><h2>'+mdw(S.sel)+'に追加</h2><span>'+list.length+'点</span></div>'+
+    (list.length?'<div class="card">'+rows+'</div>':'<div class="card"><p class="empty">'+(S.ready?'この日に追加したカードはありません。下の「登録」から追加できます。':'読み込み中…')+'</p></div>')+'</div>';
+}
+
+function stockItems(){
+  var q=S.q.trim().toLowerCase();
+  return S.cards.filter(function(c){
+    if(S.filter==='stock'&&isSold(c))return false;
+    if(S.filter==='sold'&&!isSold(c))return false;
+    if(q&&((c.name||'')+' '+(c.memo||'')).toLowerCase().indexOf(q)<0)return false;
+    return true;
+  }).sort(byNew);
+}
+function stockList(){
+  var items=stockItems();
+  if(!items.length){
+    var none=S.cards.length===0?'まだカードがありません。下の「登録」から追加してください。':(S.filter==='stock'?'在庫のカードはありません。':'該当するカードはありません。');
+    return '<div class="card"><p class="empty">'+(S.ready?none:'読み込み中…')+'</p></div>';
+  }
+  return '<div class="card">'+items.map(function(c){
+    var right=isSold(c)?'<div class="price"><div class="l">売値 '+md(c.sellDate||c.buyDate)+'</div><div class="v">'+yen(c.sellPrice)+'</div></div>':'<button type="button" class="sellbtn" data-act="sell" data-id="'+esc(c.id)+'">売れた</button>';
+    return '<div class="row"><button type="button" class="rowmain" data-act="edit" data-id="'+esc(c.id)+'">'+thumb(c)+
+      '<div class="grow"><div class="name">'+nm(c)+'</div><div class="sub">'+md(c.buyDate)+' ・ 仕入 '+yen(c.buyPrice)+'</div>'+memoLine(c)+'</div></button>'+right+'</div>';
+  }).join('')+'</div>';
+}
+function viewStock(){
+  var inStock=S.cards.filter(function(c){return !isSold(c)});
+  return '<div class="top"><h1>在庫</h1><div class="meta">'+inStock.length+'点 ・ 仕入れ値合計 '+yen(sum(inStock,function(c){return c.buyPrice}))+'</div></div>'+
+    '<label class="search">'+ICON.search+'<input id="q" type="search" placeholder="カード名・備考で検索" value="'+esc(S.q)+'" autocomplete="off" aria-label="カード名・備考で検索"></label>'+
+    '<div class="chips">'+[['stock','在庫あり'],['sold','売却済み'],['all','すべて']].map(function(f){return '<button type="button" class="chip" data-act="filter" data-f="'+f[0]+'" aria-pressed="'+(S.filter===f[0])+'">'+f[1]+'</button>'}).join('')+'</div>'+
+    '<div class="sect" id="stock-list">'+stockList()+'</div>';
+}
+
+function getRange(){
+  var t=todayStr();
+  if(S.range==='week'){var d=parseYmd(t),dow=(d.getDay()+6)%7,mon=addDays(t,-dow+S.offset*7);return [mon,addDays(mon,6)]}
+  if(S.range==='month'){var b=parseYmd(t),f=new Date(b.getFullYear(),b.getMonth()+S.offset,1),l=new Date(f.getFullYear(),f.getMonth()+1,0);return [ymd(f),ymd(l)]}
+  if(S.range==='7')return [addDays(t,-6),t];
+  var a=S.from||t,z=S.to||t;return a<=z?[a,z]:[z,a];
+}
+function viewStats(){
+  var r=getRange(),from=r[0],to=r[1];
+  var sold=S.cards.filter(function(c){return isSold(c)&&c.sellDate&&c.sellDate>=from&&c.sellDate<=to});
+  var sales=sum(sold,function(c){return c.sellPrice}),buy=sum(sold,function(c){return c.buyPrice}),cost=sum(sold,function(c){return c.cost});
+  var profit=sales-buy-cost;
+  var days={};sold.forEach(function(c){var k=c.sellDate;(days[k]=days[k]||{sales:0,buy:0,cost:0});days[k].sales+=c.sellPrice;days[k].buy+=c.buyPrice||0;days[k].cost+=c.cost||0});
+  var keys=Object.keys(days).sort(),max=0;keys.forEach(function(k){if(days[k].sales>max)max=days[k].sales});
+  var rows=keys.map(function(k){var o=days[k],pf=o.sales-o.buy-o.cost,pc=max>0?Math.round(o.sales/max*100):0;
+    return '<div class="drow"><span class="d">'+mdw(k)+'</span><div class="b"><div class="bar"><i style="width:'+pc+'%"></i></div></div><div class="r"><b>'+yen(o.sales)+'</b><span>利益 '+yen(pf)+'</span></div></div>'}).join('');
+  var label=S.range==='month'?(parseYmd(from).getFullYear()+'年'+(parseYmd(from).getMonth()+1)+'月'):mdw(from)+' 〜 '+mdw(to);
+  var nav=(S.range==='week'||S.range==='month');
+  var unit=S.range==='week'?'週':'月';
+  return '<div class="top"><h1>集計</h1><div class="meta">売れた '+sold.length+'点</div></div>'+
+    '<div class="chips">'+[['week','今週'],['month','今月'],['7','直近7日'],['custom','範囲指定']].map(function(f){return '<button type="button" class="chip" data-act="range" data-r="'+f[0]+'" aria-pressed="'+(S.range===f[0])+'">'+f[1]+'</button>'}).join('')+'</div>'+
+    (S.range==='custom'?'<div class="rangepick"><input id="r-from" type="date" value="'+esc(from)+'" aria-label="開始日" style="height:44px;border:1px solid var(--field-line);border-radius:12px;background:var(--surface);color:var(--ink);font:inherit;padding:0 10px"><span>〜</span><input id="r-to" type="date" value="'+esc(to)+'" aria-label="終了日" style="height:44px;border:1px solid var(--field-line);border-radius:12px;background:var(--surface);color:var(--ink);font:inherit;padding:0 10px"></div>':
+    '<div class="navrow"><button type="button" class="iconbtn" data-act="prev" aria-label="前の'+unit+'"'+(nav?'':' aria-disabled="true"')+'>'+ICON.l+'</button><span class="t">'+label+'</span><button type="button" class="iconbtn" data-act="next" aria-label="次の'+unit+'"'+(nav?'':' aria-disabled="true"')+'>'+ICON.r+'</button></div>')+
+    '<div class="big"><div class="l">利益（売上 − 仕入れ − 経費）</div><div class="v">'+yen(profit)+'</div></div>'+
+    '<div class="tiles"><div class="tile"><div class="l">売上</div><div class="v">'+yen(sales)+'</div></div><div class="tile"><div class="l">仕入れ</div><div class="v">'+yen(buy)+'</div></div><div class="tile"><div class="l">送料など経費</div><div class="v">'+yen(cost)+'</div></div></div>'+
+    '<p class="note">売上は売れた日で集計します。仕入れは売れたカードの分だけで、未売却は含みません。</p>'+
+    '<div class="sect"><div class="h"><h2>日ごとの内訳</h2></div>'+(rows?'<div class="card">'+rows+'</div>':'<div class="card"><p class="empty">'+(S.ready?'この期間に売れたカードはありません。':'読み込み中…')+'</p></div>')+'</div>'+
+    '<div class="sect"><button type="button" class="btn" data-act="logout" style="width:100%">ログアウト</button></div>';
+}
+
+function viewForm(c){
+  var isNew=!c,d=c||{};
+  var photo=S.pendingUrl?'<img src="'+esc(S.pendingUrl)+'" alt="選んだ画像">':(d.imageId&&imgUrl(d.imageId)?'<img src="'+esc(imgUrl(d.imageId))+'" alt="カードの画像">':'カードの画像');
+  var field=function(id,label,val,extra){return '<div class="field"><label for="'+id+'">'+label+'</label><input id="'+id+'" '+(extra||'')+' value="'+esc(val)+'"></div>'};
+  var cell=function(id,label,val,extra){return '<div class="field" style="margin-top:0"><label for="'+id+'">'+label+'</label><input id="'+id+'" '+(extra||'')+' value="'+esc(val)+'"></div>'};
+  var yenAttr='type="text" inputmode="numeric" autocomplete="off"';
+  return '<div class="top"><h1>'+(isNew?'カードを登録':'カードの記録')+'</h1><button type="button" class="iconbtn" data-act="back" aria-label="閉じる">'+ICON.x+'</button></div>'+
+    '<div class="photo" id="photo">'+photo+'</div>'+
+    (S.assets?'<div class="two"><button type="button" class="btn dark" data-act="pick">'+ICON.img+'画像を選ぶ</button><button type="button" class="btn" data-act="shoot">'+ICON.cam+'撮影する</button></div>':'<p class="note">画像を追加するには、編集できる権限が必要です。</p>')+
+    '<input class="vh" type="file" id="file-pick" accept="image/*" tabindex="-1" aria-hidden="true"><input class="vh" type="file" id="file-shoot" accept="image/*" capture="environment" tabindex="-1" aria-hidden="true">'+
+    field('f-name','カード名（なくてもOK）',d.name||'','type="text" autocomplete="off"')+
+    '<div class="grid2" style="margin-top:14px">'+cell('f-buy','買った値段（円）',d.buyPrice!=null?d.buyPrice:'',yenAttr)+cell('f-date','買った日',d.buyDate||(S.sel||todayStr()),'type="date"')+'</div>'+
+    '<div class="grid2" style="margin-top:14px">'+cell('f-sell','売れた値段（円）',isSold(d)?d.sellPrice:'',yenAttr+' placeholder="売れたら入力"')+cell('f-selldate','売れた日',d.sellDate||'','type="date"')+'</div>'+
+    '<p class="note">売れた値段を空にすると、在庫に戻ります。</p>'+
+    field('f-cost','送料など経費（円）',d.cost?d.cost:'',yenAttr+' placeholder="なければ空欄"')+
+    '<div class="field"><label for="f-memo">備考（誰が買ったかなど）</label><textarea id="f-memo">'+esc(d.memo||'')+'</textarea></div>'+
+    (isSold(d)?'<div class="field"><label for="f-sellmemo">売ったときのメモ</label><textarea id="f-sellmemo">'+esc(d.sellMemo||'')+'</textarea></div>':'')+
+    '<p class="err" id="err" role="alert"></p>'+
+    (!isNew?(S.askDelete?'<div class="confirm"><p>このカードを削除します。元に戻せません。</p><div class="two"><button type="button" class="btn danger" data-act="delyes">削除する</button><button type="button" class="btn" data-act="delno">やめる</button></div></div>':'<div style="margin-top:20px"><button type="button" class="btn danger" data-act="del" style="width:100%">このカードを削除</button></div>'):'')+
+    '<div class="savebar"><div class="in"><button type="button" class="btn primary" id="save" data-act="save">保存する</button></div></div>';
+}
+
+function viewSell(c){
+  return '<div class="top"><h1>売れたカードを記録</h1><button type="button" class="iconbtn" data-act="back" aria-label="閉じる">'+ICON.x+'</button></div>'+
+    '<div class="card summary">'+thumb(c)+'<div class="grow"><div class="name">'+nm(c)+'</div><div class="sub">買った日 '+md(c.buyDate)+' ・ 仕入 '+yen(c.buyPrice)+'</div>'+memoLine(c)+'</div></div>'+
+    '<div class="field"><label for="s-price">売れた値段（円）</label><input id="s-price" class="bigin" type="text" inputmode="numeric" autocomplete="off"></div>'+
+    '<div class="grid2" style="margin-top:14px"><div class="field" style="margin-top:0"><label for="s-date">売れた日</label><input id="s-date" type="date" value="'+todayStr()+'"></div>'+
+    '<div class="field" style="margin-top:0"><label for="s-cost">送料など経費（円）</label><input id="s-cost" type="text" inputmode="numeric" autocomplete="off" placeholder="なければ空欄" value="'+esc(c.cost?c.cost:'')+'"></div></div>'+
+    '<div class="field"><label for="s-memo">備考（売り先・担当など）</label><textarea id="s-memo">'+esc(c.sellMemo||'')+'</textarea></div>'+
+    '<div class="big"><div class="l">このカードの利益</div><div class="v" id="s-profit">'+yen(0-(c.buyPrice||0)-(c.cost||0))+'</div><div class="s" id="s-formula"></div></div>'+
+    '<p class="err" id="err" role="alert"></p>'+
+    '<div class="savebar"><div class="in"><button type="button" class="btn primary" id="save" data-act="savesell">保存して在庫から外す</button></div></div>';
+}
+
+/* ---------- render ---------- */
+function render(){
+  var main=$('#main'),html='';
+  if(!S.authChecked)html=viewLoading();
+  else if(!S.session)html=viewLogin();
+  else if(S.member===false)html=viewNoMember();
+  else if(S.dbOk===false)html=viewNoDb();
+  else if(S.screen==='form')html=viewForm(S.formId?cardById(S.formId):null);
+  else if(S.screen==='sell'){var c=cardById(S.sellId);html=c?viewSell(c):viewStock()}
+  else if(S.screen==='stock')html=viewStock();
+  else if(S.screen==='stats')html=viewStats();
+  else html=viewDay();
+  main.innerHTML=html;
+  var inForm=S.screen==='form'||S.screen==='sell';
+  $('#nav').hidden=inForm||S.dbOk===false||!S.session||S.member!==true;
+  var btns=document.querySelectorAll('#nav button');
+  for(var i=0;i<btns.length;i++){
+    var b=btns[i],cur=b.dataset.act==='tab'?(b.dataset.tab===S.tab):false;
+    if(cur)b.setAttribute('aria-current','true');else b.removeAttribute('aria-current');
+  }
+  if(S.screen==='sell'&&cardById(S.sellId)){updateSell();var p=$('#s-price');if(p)p.focus()}
+}
+function go(screen,opts){
+  opts=opts||{};
+  if(screen==='day'||screen==='stock'||screen==='stats')S.tab=screen;
+  S.screen=screen;S.askDelete=false;
+  if(opts.back)S.back=opts.back;
+  render();window.scrollTo(0,0);
+}
+function leave(){
+  if(S.pendingUrl){try{URL.revokeObjectURL(S.pendingUrl)}catch(e){}}
+  S.pending=null;S.pendingUrl=null;S.formId=null;S.sellId=null;
+}
+function updateSell(){
+  var c=cardById(S.sellId);if(!c)return;
+  var price=parseYen($('#s-price').value)||0,cost=parseYen($('#s-cost').value)||0,buy=c.buyPrice||0;
+  $('#s-profit').textContent=yen(price-buy-cost);
+  $('#s-formula').textContent='売値 '+num(price)+' − 仕入れ '+num(buy)+' − 経費 '+num(cost);
+}
+
+/* ---------- images ---------- */
+async function resize(file,max){
+  try{
+    var bmp=await createImageBitmap(file);
+    var sc=Math.min(1,max/Math.max(bmp.width,bmp.height));
+    var w=Math.max(1,Math.round(bmp.width*sc)),h=Math.max(1,Math.round(bmp.height*sc));
+    var cv=document.createElement('canvas');cv.width=w;cv.height=h;
+    cv.getContext('2d').drawImage(bmp,0,0,w,h);
+    var blob=await new Promise(function(res){cv.toBlob(res,'image/jpeg',0.85)});
+    if(blob)return blob;
+  }catch(e){}
+  return file;
+}
+async function handleFile(file){
+  if(!file)return;
+  var blob=await resize(file,1280);
+  if(S.pendingUrl){try{URL.revokeObjectURL(S.pendingUrl)}catch(e){}}
+  S.pending=blob;S.pendingUrl=URL.createObjectURL(blob);
+  var ph=$('#photo');if(ph)ph.innerHTML='<img src="'+esc(S.pendingUrl)+'" alt="選んだ画像">';
+}
+
+/* ---------- actions ---------- */
+function showErr(msg){var e=$('#err');if(e)e.textContent=msg||''}
+function setBusy(on,label){S.busy=on;var b=$('#save');if(b){b.disabled=on;if(label)b.textContent=on?'保存中…':label}}
+
+async function loadCards(){
+  var all=[],from=0,size=1000;
+  for(;;){
+    var r=await S.sb.from('cards').select('*').order('created_at',{ascending:true}).range(from,from+size-1);
+    if(r.error)throw r.error;
+    all=all.concat(r.data);
+    if(r.data.length<size)break;
+    from+=size;
+  }
+  S.cards=all.map(fromRow);
+  await refreshUrls();
+  S.ready=true;
+}
+async function refreshUrls(){
+  var stale=Date.now()-S.urlsAt>50*60*1000;
+  var paths=S.cards.map(function(c){return c.imageId}).filter(function(p){return p&&(stale||!S.urls[p])});
+  if(!paths.length)return;
+  var r=await S.sb.storage.from('card-images').createSignedUrls(paths,3600);
+  if(r.error||!r.data)return;
+  if(stale)S.urls={};
+  r.data.forEach(function(x){if(x.path&&x.signedUrl)S.urls[x.path]=x.signedUrl});
+  S.urlsAt=Date.now();
+}
+function rerender(){
+  if(S.screen==='day'||S.screen==='stock'||S.screen==='stats'){
+    var q=document.activeElement&&document.activeElement.id==='q';
+    if(S.screen==='stock'&&q){$('#stock-list').innerHTML=stockList()}else render();
+  }
+}
+
+async function saveForm(){
+  if(S.busy)return;
+  var buy=parseYen($('#f-buy').value);
+  if(buy===null){showErr('買った値段を入れてください。');$('#f-buy').focus();return}
+  var old=S.formId?cardById(S.formId):null;
+  var sell=parseYen($('#f-sell').value),cost=parseYen($('#f-cost').value)||0;
+  var sellDate=$('#f-selldate').value||todayStr();
+  var sm=$('#f-sellmemo');
+  var obj={
+    name:$('#f-name').value.trim(),buyPrice:buy,buyDate:$('#f-date').value||todayStr(),
+    memo:$('#f-memo').value.trim(),cost:cost,
+    sellPrice:sell,sellDate:sell===null?null:sellDate,
+    sellMemo:sm?sm.value.trim():(old&&old.sellMemo)||'',
+    imageId:(old&&old.imageId)||null
+  };
+  showErr('');setBusy(true,'保存する');
+  var oldImage=old&&old.imageId,newPath=null;
+  try{
+    if(S.pending){
+      newPath=(crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random().toString(16).slice(2))+'.jpg';
+      var up=await S.sb.storage.from('card-images').upload(newPath,S.pending,{contentType:S.pending.type||'image/jpeg'});
+      if(up.error)throw up.error;
+      obj.imageId=newPath;
+    }
+    var res=old?await S.sb.from('cards').update(toRow(obj)).eq('id',old.id):await S.sb.from('cards').insert(toRow(obj));
+    if(res.error){if(newPath){try{await S.sb.storage.from('card-images').remove([newPath])}catch(e){}}throw res.error}
+    if(newPath&&oldImage&&oldImage!==newPath){try{await S.sb.storage.from('card-images').remove([oldImage])}catch(e){}}
+    await loadCards();
+  }catch(e){setBusy(false,'保存する');showErr(dbMsg(e));return}
+  setBusy(false,'保存する');
+  var wasNew=!old;leave();
+  if(wasNew){S.sel=obj.buyDate;S.month=obj.buyDate.slice(0,7);go('day');toast('登録しました')}
+  else{go(S.back||'day');toast('保存しました')}
+}
+
+async function saveSell(){
+  if(S.busy)return;
+  var c=cardById(S.sellId);if(!c)return;
+  var price=parseYen($('#s-price').value);
+  if(price===null){showErr('売れた値段を入れてください。');$('#s-price').focus();return}
+  var obj=Object.assign({},c);
+  obj.sellPrice=price;obj.sellDate=$('#s-date').value||todayStr();
+  obj.cost=parseYen($('#s-cost').value)||0;obj.sellMemo=$('#s-memo').value.trim();
+  showErr('');setBusy(true,'保存して在庫から外す');
+  try{
+    var res=await S.sb.from('cards').update(toRow(obj)).eq('id',c.id);
+    if(res.error)throw res.error;
+    await loadCards();
+  }catch(e){setBusy(false,'保存して在庫から外す');showErr(dbMsg(e));return}
+  setBusy(false,'保存して在庫から外す');
+  leave();go(S.back||'stock');toast('在庫から外しました');
+}
+
+async function deleteCard(){
+  var c=S.formId?cardById(S.formId):null;if(!c)return;
+  try{
+    var res=await S.sb.from('cards').delete().eq('id',c.id);
+    if(res.error)throw res.error;
+    if(c.imageId){try{await S.sb.storage.from('card-images').remove([c.imageId])}catch(e){}}
+    await loadCards();
+  }catch(e){showErr(dbMsg(e));return}
+  leave();go(S.back||'day');toast('削除しました');
+}
+
+function authMsg(e){
+  var m=String((e&&e.message)||'').toLowerCase();
+  if(m.indexOf('invalid login')>=0)return 'ユーザーIDかパスワードが違います。';
+  if(m.indexOf('already registered')>=0||m.indexOf('already been registered')>=0)return 'このメールアドレスは登録済みです。ログインしてください。';
+  if(m.indexOf('password')>=0&&m.indexOf('least')>=0)return 'パスワードは6文字以上にしてください。';
+  if(m.indexOf('email not confirmed')>=0)return '確認メールのリンクを開いてから、ログインしてください。';
+  if(m.indexOf('rate limit')>=0)return 'メールの送信回数の上限です。しばらく待ってからお試しください。';
+  if(m.indexOf('invalid')>=0&&m.indexOf('email')>=0)return 'メールアドレスの形式を確認してください。';
+  return 'ログインできませんでした。通信を確認して、もう一度お試しください。';
+}
+async function doLogin(signup){
+  var uid=($('#l-email').value||'').trim().toLowerCase(),pass=$('#l-pass').value||'';var email=uid.indexOf('@')>=0?uid:uid+'@management.example.com';
+  if(!uid||!pass){S.loginMsg='ユーザーIDとパスワードを入れてください。';var e1=$('#err');if(e1)e1.textContent=S.loginMsg;return}
+  S.loginBusy=true;S.loginMsg='';render();$('#l-email').value=uid;$('#l-pass').value=pass;
+  try{
+    var r=signup?await S.sb.auth.signUp({email:email,password:pass}):await S.sb.auth.signInWithPassword({email:email,password:pass});
+    if(r.error)throw r.error;
+    if(signup&&!(r.data&&r.data.session)){S.loginMsg='確認メールを送りました。メールのリンクを開いてから、ログインしてください。'}
+  }catch(e){S.loginMsg=authMsg(e)}
+  S.loginBusy=false;
+  if(!S.session){render();var em=$('#l-email');if(em)em.value=uid}
+}
+async function startSession(session){
+  S.session=session;S.authChecked=true;
+  if(!session){S.member=null;S.cards=[];S.ready=false;render();return}
+  S.loginMsg='';
+  try{
+    var m=await S.sb.rpc('is_member');
+    if(m.error)throw m.error;
+    S.member=m.data===true;
+    if(S.member){await loadCards();S.dbOk=true;subscribe()}
+  }catch(e){S.dbOk=false}
+  render();
+}
+function subscribe(){
+  if(S.chan)return;
+  S.chan=S.sb.channel('cards-live').on('postgres_changes',{event:'*',schema:'public',table:'cards'},function(){
+    clearTimeout(subscribe.t);subscribe.t=setTimeout(function(){loadCards().then(rerender).catch(function(){})},300);
+  }).subscribe();
+  document.addEventListener('visibilitychange',function(){
+    if(!document.hidden&&S.session&&S.member){loadCards().then(rerender).catch(function(){})}
+  });
+}
+
+document.addEventListener('click',function(e){
+  var t=e.target.closest('[data-act]');if(!t)return;
+  var a=t.dataset.act,id=t.dataset.id;
+  if(a==='tab'){leave();go(t.dataset.tab)}
+  else if(a==='logout'){S.sb.auth.signOut()}
+  else if(a==='new'){S.formId=null;S.pending=null;S.pendingUrl=null;go('form',{back:S.tab})}
+  else if(a==='pickday'){S.sel=t.dataset.date;render()}
+  else if(a==='prevm'||a==='nextm'){var p=S.month.split('-').map(Number),d=new Date(p[0],p[1]-1+(a==='nextm'?1:-1),1);S.month=ymd(d).slice(0,7);render()}
+  else if(a==='today'){S.sel=todayStr();S.month=S.sel.slice(0,7);render()}
+  else if(a==='edit'){S.formId=id;S.pending=null;S.pendingUrl=null;go('form',{back:S.tab})}
+  else if(a==='sell'){S.sellId=id;go('sell',{back:'stock'})}
+  else if(a==='back'){leave();go(S.back||'day')}
+  else if(a==='pick'){var fp=$('#file-pick');if(fp)fp.click()}
+  else if(a==='shoot'){var fs=$('#file-shoot');if(fs)fs.click()}
+  else if(a==='save'){saveForm()}
+  else if(a==='savesell'){saveSell()}
+  else if(a==='del'){S.askDelete=true;render()}
+  else if(a==='delno'){S.askDelete=false;render()}
+  else if(a==='delyes'){deleteCard()}
+  else if(a==='filter'){S.filter=t.dataset.f;render()}
+  else if(a==='range'){S.range=t.dataset.r;S.offset=0;if(S.range==='custom'&&!S.from){S.to=todayStr();S.from=addDays(S.to,-6)}render()}
+  else if(a==='prev'||a==='next'){if(S.range==='week'||S.range==='month'){S.offset+=(a==='next'?1:-1);render()}}
+});
+document.addEventListener('submit',function(e){if(e.target.id==='login-form'){e.preventDefault();doLogin(false)}});
+document.addEventListener('input',function(e){
+  var t=e.target;
+  if(t.id==='q'){S.q=t.value;$('#stock-list').innerHTML=stockList()}
+  else if(t.id==='s-price'||t.id==='s-cost'){updateSell()}
+  else if(t.id==='f-sell'){var sd=$('#f-selldate');if(sd&&!sd.value&&parseYen(t.value)!==null)sd.value=todayStr()}
+});
+document.addEventListener('change',function(e){
+  var t=e.target;
+  if(t.id==='file-pick'||t.id==='file-shoot'){handleFile(t.files&&t.files[0]);t.value=''}
+  else if(t.id==='r-from'){S.from=t.value;render()}
+  else if(t.id==='r-to'){S.to=t.value;render()}
+});
+
+/* ---------- start ---------- */
+async function init(){
+  render();
+  if(!window.supabase){S.authChecked=true;S.session=null;S.loginMsg='読み込みに失敗しました。ページを開き直してください。';render();return}
+  S.sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true}});
+  S.sb.auth.onAuthStateChange(function(ev,session){
+    if(ev==='INITIAL_SESSION'||ev==='SIGNED_IN'||ev==='SIGNED_OUT'){
+      if(ev==='SIGNED_IN'&&S.session&&session&&S.session.user.id===session.user.id)return;
+      setTimeout(function(){startSession(session)},0);
+    }
+  });
+}
+init();
+})();
+</script>
+</body></html>
